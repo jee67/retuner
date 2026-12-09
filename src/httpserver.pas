@@ -729,12 +729,10 @@ begin
       LProcess.Free;
     end;
     if not FileExists(LOutputName) then Exit;
-    
     LPNG:=TMemoryStream.Create;
     try
       LPNG.LoadFromFile(LOutputName);
-      if (LPNG.Size=0) or (LPNG.Size>2*1024*1024) then Exit;
-      if LPNG.Size<8 then Exit;
+      if (LPNG.Size<8) or (LPNG.Size>2*1024*1024) then Exit;
       LPNG.Position:=0;
       LPNG.ReadBuffer(LSignature,SizeOf(LSignature));
       if (LSignature[0]<>$89) or (LSignature[1]<>$50) or (LSignature[2]<>$4E) or (LSignature[3]<>$47) or
@@ -751,7 +749,6 @@ begin
     if FileExists(LOutputName) then DeleteFile(LOutputName);
   end;
 end;
-
 
 procedure GetIcon(AReq: TRequest; ARes: TResponse);
 var
