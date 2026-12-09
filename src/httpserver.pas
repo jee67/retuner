@@ -729,10 +729,11 @@ begin
       LProcess.Free;
     end;
     if not FileExists(LOutputName) then Exit;
-    if (FileSize(LOutputName)=0) or (FileSize(LOutputName)>2*1024*1024) then Exit;
+    
     LPNG:=TMemoryStream.Create;
     try
       LPNG.LoadFromFile(LOutputName);
+      if (LPNG.Size=0) or (LPNG.Size>2*1024*1024) then Exit;
       if LPNG.Size<8 then Exit;
       LPNG.Position:=0;
       LPNG.ReadBuffer(LSignature,SizeOf(LSignature));
@@ -821,13 +822,7 @@ begin
   // TLocalHttpClient hangs up once the body passes its ceiling. Without one, the
   // only limit on what a logo URL could stream into memory was the sender's
   // patience.
-              // Accept modern browser favicon formats too. Radio Browser
-              // commonly exposes SVG and WebP favicons, while older AVRs need
-              // a raster format. Convert those two formats to PNG first, then
-              // let the existing writer produce the receiver's configured JPEG/PNG.
-              // Download the source icon. SVG and WebP need a rasterizer
-              // because the built-in FPC readers intentionally cover only
-              // JPEG/PNG/GIF/TIFF.
+              // Request modern favicon formats in addition to legacy raster types.
               with TLocalHttpClient.Create(ICON_MAX_BYTES) do
                 try
                   AllowRedirect:=True;
@@ -865,9 +860,8 @@ begin
                 finally
                   Free;
                 end;
-              // FPC does not ship SVG/WebP readers. Normalize unknown image
-              // formats to a bounded PNG via ImageMagick, then use the same
-              // established FPC pipeline and receiver-specific writer.
+              // FPC does not ship SVG or WebP readers. Rasterize unsupported
+              // formats to PNG before using the existing AVR-specific writer.
               if (LStream.Size>0) and (not Assigned(LImageReader)) then
                 begin
                   if not ConvertModernIconToPNG(LStream) then
