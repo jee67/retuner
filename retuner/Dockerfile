@@ -18,7 +18,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 ARG RETUNER_REPO=https://github.com/jee67/retuner.git
-ARG RETUNER_REF=feature/radiobrowser-svg-webp-icons
+ARG RETUNER_REF=fix/icon-download-curl-https
 RUN git clone --depth 1 --branch "${RETUNER_REF}" "${RETUNER_REPO}" /src
 
 WORKDIR /src
