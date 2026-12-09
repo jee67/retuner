@@ -760,6 +760,8 @@ var
   LImageReader: TFPCustomImageReader = nil;
   LImageWriter: TFPCustomImageWriter = nil;
   LImageFile: string;
+  LDownloadFile: string;
+  LProcess: TProcess;
   LGetImageFromURL: boolean = True;
   LRBStation: TRBStation;
   LNewWidth, LNewHeight: integer;
@@ -819,43 +821,65 @@ begin
   // TLocalHttpClient hangs up once the body passes its ceiling. Without one, the
   // only limit on what a logo URL could stream into memory was the sender's
   // patience.
-              // Request modern favicon formats in addition to legacy raster types.
-              with TLocalHttpClient.Create(ICON_MAX_BYTES) do
+              // Use curl for HTTPS downloads. The FPC OpenSSL client fails to
+              // initialize reliably in the minimal ARM container even when libssl
+              // is installed. curl also enforces redirects and a bounded download.
+              LHeaderAcceptStr:=HTTP_RESPONSE_CONTENT_TYPE[ctJPG];
+              {$IFDEF READERPNG}
+              LHeaderAcceptStr:=LHeaderAcceptStr+','+HTTP_RESPONSE_CONTENT_TYPE[ctPNG];
+              {$ENDIF}
+              {$IFDEF READERGIF}
+              LHeaderAcceptStr:=LHeaderAcceptStr+','+HTTP_RESPONSE_CONTENT_TYPE[ctGIF];
+              {$ENDIF}
+              {$IFDEF READERTIFF}
+              LHeaderAcceptStr:=LHeaderAcceptStr+','+HTTP_RESPONSE_CONTENT_TYPE[ctTIFF];
+              {$ENDIF}
+              LHeaderAcceptStr:=LHeaderAcceptStr+',image/svg+xml,image/webp,*/*;q=0.5';
+              LDownloadFile:=GetTempFileName(GetTempDir(False),'retuner-icon-download-');
+              try
+                LProcess:=TProcess.Create(nil);
                 try
-                  AllowRedirect:=True;
-                  LHeaderAcceptStr:=HTTP_RESPONSE_CONTENT_TYPE[ctJPG];
-                  {$IFDEF READERPNG}
-                  LHeaderAcceptStr:=LHeaderAcceptStr+','+HTTP_RESPONSE_CONTENT_TYPE[ctPNG];
-                  {$ENDIF}
-                  {$IFDEF READERGIF}
-                  LHeaderAcceptStr:=LHeaderAcceptStr+','+HTTP_RESPONSE_CONTENT_TYPE[ctGIF];
-                  {$ENDIF}
-                  {$IFDEF READERTIFF}
-                  LHeaderAcceptStr:=LHeaderAcceptStr+','+HTTP_RESPONSE_CONTENT_TYPE[ctTIFF];
-                  {$ENDIF}
-                  LHeaderAcceptStr:=LHeaderAcceptStr+',image/svg+xml,image/webp,*/*;q=0.5';
-                  AddHeader(HTTP_HEADER_ACCEPT,LHeaderAcceptStr);
-                  AddHeader(HTTP_HEADER_USER_AGENT,RETUNER_USER_AGENT+'/'+APP_VERSION);
-                  try
-                    Logging(ltDebug, MSG_GETTING+' '+LURL);
-                    Get(LURL,LStream);
-                  except
-                    on E : Exception do
-                      begin
-                        LStream.Size:=0;
-                        Logging(ltError, 'Error getting image from: "'+LURL+'" ('+E.Message+')');
-                      end;
-                  end;
-                  if LStream.Size>0 then
-                    begin
-                      LStream.Position:=0;
-                      LImageIn:=TCappedImage.Create(0,0);
-                      LImageIn.UsePalette:=False;
-                      if LImageIn.FindReaderFromStream(LStream)<>nil then
-                        LImageReader:=LImageIn.FindReaderFromStream(LStream).Create;
-                    end;
+                  LProcess.Executable:='/usr/bin/curl';
+                  LProcess.Parameters.Add('--fail');
+                  LProcess.Parameters.Add('--location');
+                  LProcess.Parameters.Add('--silent');
+                  LProcess.Parameters.Add('--show-error');
+                  LProcess.Parameters.Add('--max-time');
+                  LProcess.Parameters.Add('20');
+                  LProcess.Parameters.Add('--max-filesize');
+                  LProcess.Parameters.Add(IntToStr(ICON_MAX_BYTES));
+                  LProcess.Parameters.Add('--proto');
+                  LProcess.Parameters.Add('=http,https');
+                  LProcess.Parameters.Add('--proto-redir');
+                  LProcess.Parameters.Add('=http,https');
+                  LProcess.Parameters.Add('--user-agent');
+                  LProcess.Parameters.Add(RETUNER_USER_AGENT+'/'+APP_VERSION);
+                  LProcess.Parameters.Add('--header');
+                  LProcess.Parameters.Add(HTTP_HEADER_ACCEPT+': '+LHeaderAcceptStr);
+                  LProcess.Parameters.Add('--output');
+                  LProcess.Parameters.Add(LDownloadFile);
+                  LProcess.Parameters.Add(LURL);
+                  LProcess.Options:=[poWaitOnExit,poNoConsole];
+                  Logging(ltDebug, MSG_GETTING+' '+LURL);
+                  LProcess.Execute;
+                  if (LProcess.ExitStatus=0) and FileExists(LDownloadFile) and
+                     (FileSize(LDownloadFile)<=ICON_MAX_BYTES) then
+                    LStream.LoadFromFile(LDownloadFile)
+                  else
+                    Logging(ltError,'curl failed to download image: "'+LURL+'" (exit '+IntToStr(LProcess.ExitStatus)+')');
                 finally
-                  Free;
+                  LProcess.Free;
+                end;
+              finally
+                if FileExists(LDownloadFile) then DeleteFile(LDownloadFile);
+              end;
+              if LStream.Size>0 then
+                begin
+                  LStream.Position:=0;
+                  LImageIn:=TCappedImage.Create(0,0);
+                  LImageIn.UsePalette:=False;
+                  if LImageIn.FindReaderFromStream(LStream)<>nil then
+                    LImageReader:=LImageIn.FindReaderFromStream(LStream).Create;
                 end;
               // FPC does not ship SVG or WebP readers. Rasterize unsupported
               // formats to PNG before using the existing AVR-specific writer.
