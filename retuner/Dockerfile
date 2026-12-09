@@ -18,7 +18,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 ARG RETUNER_REPO=https://github.com/jee67/retuner.git
-ARG RETUNER_REF=feature/radiobrowser-svg-webp-icons
+ARG RETUNER_REF=fix/icon-download-curl-https
 RUN git clone --depth 1 --branch "${RETUNER_REF}" "${RETUNER_REPO}" /src
 
 WORKDIR /src
@@ -30,7 +30,7 @@ FROM ${BUILD_FROM}
 # show up in the binary's link dependencies but is needed for HTTPS all the same.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      ca-certificates libsqlite3-0 libssl3 imagemagick librsvg2-bin \
+      ca-certificates curl libsqlite3-0 libssl3 imagemagick librsvg2-bin \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /src/bin/*/retuner /opt/retuner/retuner
