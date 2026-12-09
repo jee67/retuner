@@ -17,8 +17,8 @@ RUN apt-get update \
       libc6-dev libsqlite3-dev \
  && rm -rf /var/lib/apt/lists/*
 
-ARG RETUNER_REPO=https://github.com/ollisulopuisto/retuner.git
-ARG RETUNER_REF=master
+ARG RETUNER_REPO=https://github.com/jee67/retuner.git
+ARG RETUNER_REF=feature/radiobrowser-svg-webp-icons
 RUN git clone --depth 1 --branch "${RETUNER_REF}" "${RETUNER_REPO}" /src
 
 WORKDIR /src
