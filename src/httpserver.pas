@@ -728,7 +728,8 @@ begin
     finally
       LProcess.Free;
     end;
-    if (not FileExists(LOutputName)) or (FileSize(LOutputName)=0) or (FileSize(LOutputName)>2*1024*1024) then Exit;
+    if not FileExists(LOutputName) then Exit;
+    if (FileSize(LOutputName)=0) or (FileSize(LOutputName)>2*1024*1024) then Exit;
     LPNG:=TMemoryStream.Create;
     try
       LPNG.LoadFromFile(LOutputName);
