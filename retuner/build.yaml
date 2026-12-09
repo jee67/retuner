@@ -1,3 +1,4 @@
+# Build the custom fork containing SVG/WebP Radio Browser icon normalization.
 # Debian rather than Alpine: the build needs the Free Pascal compiler and the
 # LazUtils sources, and Debian packages both.
 build_from:
