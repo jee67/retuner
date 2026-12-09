@@ -38,7 +38,7 @@ uses
 {$IFDEF READERTIFF}
   fpreadtiff,
 {$ENDIF}
-  fphttpclient, httpdefs, httproute, DOM, Process, Process,
+  fphttpclient, httpdefs, httproute, DOM, Process,
   common, vtuner, my_stations, podcasts, radiobrowser, bookmark, avr, translator, relayserver, dnsserver;
 
 type
