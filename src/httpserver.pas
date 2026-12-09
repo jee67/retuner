@@ -694,6 +694,7 @@ var
   LInputName,LOutputName: string;
   LInput: TFileStream;
   LProcess: TProcess;
+  LDownloadStream: TFileStream;
   LPNG: TMemoryStream;
   LSignature: array[0..7] of byte;
 begin
@@ -862,9 +863,18 @@ begin
                   LProcess.Options:=[poWaitOnExit,poNoConsole];
                   Logging(ltDebug, MSG_GETTING+' '+LURL);
                   LProcess.Execute;
-                  if (LProcess.ExitStatus=0) and FileExists(LDownloadFile) and
-                     (FileSize(LDownloadFile)<=ICON_MAX_BYTES) then
-                    LStream.LoadFromFile(LDownloadFile)
+                  if (LProcess.ExitStatus=0) and FileExists(LDownloadFile) then
+                    begin
+                      LDownloadStream:=TFileStream.Create(LDownloadFile,fmOpenRead or fmShareDenyNone);
+                      try
+                        if (LDownloadStream.Size>0) and (LDownloadStream.Size<=ICON_MAX_BYTES) then
+                          LStream.CopyFrom(LDownloadStream,0)
+                        else
+                          Logging(ltError,'Downloaded icon has invalid size: "'+LURL+'"');
+                      finally
+                        LDownloadStream.Free;
+                      end;
+                    end
                   else
                     Logging(ltError,'curl failed to download image: "'+LURL+'" (exit '+IntToStr(LProcess.ExitStatus)+')');
                 finally
