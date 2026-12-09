@@ -547,8 +547,7 @@ begin
 end;
 
 procedure TCappedImage.SetSize(AWidth, AHeight: integer);
-begin
-  if (AWidth<0) or (AHeight<0)
+begin  if (AWidth<0) or (AHeight<0)
     or (AWidth>ICON_MAX_EDGE) or (AHeight>ICON_MAX_EDGE)
     or (Int64(AWidth)*Int64(AHeight)>ICON_MAX_PIXELS) then
     raise EIconTooLarge.Create('image header claims '+AWidth.ToString+'x'+AHeight.ToString
@@ -694,7 +693,6 @@ var
   LInputName,LOutputName: string;
   LInput: TFileStream;
   LProcess: TProcess;
-  LDownloadStream: TFileStream;
   LPNG: TMemoryStream;
   LSignature: array[0..7] of byte;
 begin
@@ -763,6 +761,7 @@ var
   LImageFile: string;
   LDownloadFile: string;
   LProcess: TProcess;
+  LDownloadStream: TFileStream;
   LGetImageFromURL: boolean = True;
   LRBStation: TRBStation;
   LNewWidth, LNewHeight: integer;
@@ -1097,8 +1096,7 @@ end;
 procedure GetBookmarkStations(AReq: TRequest; ARes: TResponse);
 var
   LStream: TStream;
-  LCode: integer;
-  FirstElement: integer = 0;
+  LCode: integer;  FirstElement: integer = 0;
   LastElement: integer = 0;
 begin
   Logging(ltDebug, AReq.Method+' '+AReq.URI);
