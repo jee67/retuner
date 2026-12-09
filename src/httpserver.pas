@@ -701,7 +701,7 @@ begin
   LInputName:=GetTempFileName(GetTempDir(False),'retuner-icon-in-');
   LOutputName:=GetTempFileName(GetTempDir(False),'retuner-icon-out-');
   try
-    LInput:=TFileStream.Create(LInputName,fmOpenReadWrite);
+    LInput:=TFileStream.Create(LInputName,fmCreate);
     try
       ASource.Position:=0;
       LInput.CopyFrom(ASource,ASource.Size);
