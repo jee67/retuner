@@ -751,68 +751,6 @@ begin
 end;
 
 
-function ConvertModernIconToPNG(ASource: TMemoryStream): boolean;
-var
-  LInputName,LOutputName: string;
-  LInput: TFileStream;
-  LProcess: TProcess;
-  LPNG: TMemoryStream;
-  LSignature: array[0..7] of byte;
-begin
-  Result:=False;
-  if (ASource.Size=0) or (ASource.Size>ICON_MAX_BYTES) then Exit;
-  LInputName:=GetTempFileName(GetTempDir(False),'retuner-icon-in-');
-  LOutputName:=GetTempFileName(GetTempDir(False),'retuner-icon-out-');
-  try
-    LInput:=TFileStream.Create(LInputName,fmOpenReadWrite);
-    try
-      ASource.Position:=0;
-      LInput.CopyFrom(ASource,ASource.Size);
-    finally
-      LInput.Free;
-    end;
-    LProcess:=TProcess.Create(nil);
-    try
-      LProcess.Executable:='/usr/bin/convert';
-      LProcess.Parameters.Add(LInputName);
-      LProcess.Parameters.Add('-thumbnail');
-      LProcess.Parameters.Add('200x200>');
-      LProcess.Parameters.Add('-background');
-      LProcess.Parameters.Add('none');
-      LProcess.Parameters.Add('-gravity');
-      LProcess.Parameters.Add('center');
-      LProcess.Parameters.Add('-extent');
-      LProcess.Parameters.Add('200x200');
-      LProcess.Parameters.Add('PNG:'+LOutputName);
-      LProcess.Options:=[poWaitOnExit,poNoConsole];
-      LProcess.Execute;
-      if LProcess.ExitStatus<>0 then Exit;
-    finally
-      LProcess.Free;
-    end;
-    if (not FileExists(LOutputName)) then Exit;
-    if (FileSize(LOutputName)=0) or (FileSize(LOutputName)>2*1024*1024) then Exit;
-    LPNG:=TMemoryStream.Create;
-    try
-      LPNG.LoadFromFile(LOutputName);
-      if LPNG.Size<8 then Exit;
-      LPNG.Position:=0;
-      LPNG.ReadBuffer(LSignature,SizeOf(LSignature));
-      if (LSignature[0]<>$89) or (LSignature[1]<>$50) or (LSignature[2]<>$4E) or (LSignature[3]<>$47) or
-         (LSignature[4]<>$0D) or (LSignature[5]<>$0A) or (LSignature[6]<>$1A) or (LSignature[7]<>$0A) then Exit;
-      ASource.Clear;
-      ASource.CopyFrom(LPNG,0);
-      ASource.Position:=0;
-      Result:=True;
-    finally
-      LPNG.Free;
-    end;
-  finally
-    if FileExists(LInputName) then DeleteFile(LInputName);
-    if FileExists(LOutputName) then DeleteFile(LOutputName);
-  end;
-end;
-
 procedure GetIcon(AReq: TRequest; ARes: TResponse);
 var
   LStream: TMemoryStream;
