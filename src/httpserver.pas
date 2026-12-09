@@ -714,8 +714,15 @@ begin
       LProcess.Parameters.Add(LInputName);
       LProcess.Parameters.Add('-thumbnail');
       LProcess.Parameters.Add('200x200>');
+      // JPEG has no alpha channel. Flatten transparent SVG/WebP artwork onto
+      // white before passing the PNG to the existing JPEG writer; otherwise
+      // transparent pixels can become dark/gray or render inconsistently on AVRs.
       LProcess.Parameters.Add('-background');
-      LProcess.Parameters.Add('none');
+      LProcess.Parameters.Add('white');
+      LProcess.Parameters.Add('-alpha');
+      LProcess.Parameters.Add('remove');
+      LProcess.Parameters.Add('-alpha');
+      LProcess.Parameters.Add('off');
       LProcess.Parameters.Add('-gravity');
       LProcess.Parameters.Add('center');
       LProcess.Parameters.Add('-extent');
